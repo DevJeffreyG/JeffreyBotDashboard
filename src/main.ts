@@ -11,6 +11,7 @@ import { initAnonymousSession } from './api/useApi.ts'
 import moment from 'moment-timezone';
 import "moment/dist/locale/es";
 import Tooltip from 'primevue/tooltip';
+import { ToastService } from 'primevue'
 
 export default moment;
 
@@ -28,6 +29,7 @@ async function initApp() {
     });
     
     app.use(router)
+    app.use(ToastService)
     await router.isReady()
     
     app.directive('tooltip', Tooltip);

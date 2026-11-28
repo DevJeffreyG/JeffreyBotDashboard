@@ -12,6 +12,14 @@ export type SettingsChange = {
   value: unknown;
 };
 
+export type ApiError = Error & { response?: { status: number } };
+
+function apiError(message: string, status?: number): ApiError {
+  const error = new Error(message) as ApiError;
+  if (status !== undefined) error.response = { status };
+  return error;
+}
+
 /** Grupo visual de settings dentro de una sección. */
 export type SettingsGroupConfig = {
   sectionName: string;
@@ -159,14 +167,16 @@ export function useSettingsSchema(options: UseSettingsSchemaOptions) {
   }
 
   async function fetchSchema() {
-    const { data, response } = await useApi(
+    const { data, response, error } = await useApi(
       `/api/db/schema/guilds/${config.value.schemaPath}`,
       { headers: { "Content-Type": "application/json" } }
     ).json<MongoHelper[]>();
 
     if (response.value?.status !== 200 || !Array.isArray(data.value)) {
-      throw new Error(
-        `No se pudo cargar el schema "${config.value.schemaPath}" (${response.value?.status ?? "sin respuesta"})`
+      throw apiError(
+        (typeof error.value === "string" && error.value) ||
+          `No se pudo cargar el schema "${config.value.schemaPath}" (${response.value?.status ?? "sin respuesta"})`,
+        response.value?.status ?? undefined
       );
     }
 
@@ -184,11 +194,13 @@ export function useSettingsSchema(options: UseSettingsSchemaOptions) {
       ...config.value.read?.headers?.(paths),
     };
 
-    const { data, response } = await useApi(endpoint, { headers }).json<SettingsValues>();
+    const { data, response, error } = await useApi(endpoint, { headers }).json<SettingsValues>();
 
     if (response.value?.status !== 200 || !data.value || typeof data.value !== "object") {
-      throw new Error(
-        `No se pudieron cargar los valores iniciales (${response.value?.status ?? "sin respuesta"})`
+      throw apiError(
+        (typeof error.value === "string" && error.value) ||
+          `No se pudieron cargar los valores iniciales (${response.value?.status ?? "sin respuesta"})`,
+        response.value?.status ?? undefined
       );
     }
 
@@ -239,15 +251,17 @@ export function useSettingsSchema(options: UseSettingsSchemaOptions) {
     error.value = null;
 
     try {
-      const { response } = await useApi(write.endpoint(guild.id), {
+      const { response, error } = await useApi(write.endpoint(guild.id), {
         method: write.method ?? "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(write.body ? write.body(pending) : { changes: pending }),
       });
 
       if (!response.value?.ok) {
-        throw new Error(
-          `No se pudo guardar la configuración (${response.value?.status ?? "sin respuesta"})`
+        throw apiError(
+          (typeof error.value === "string" && error.value) ||
+            `No se pudo guardar la configuración (${response.value?.status ?? "sin respuesta"})`,
+          response.value?.status ?? undefined
         );
       }
 

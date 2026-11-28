@@ -4,10 +4,15 @@ import Card from "@/components/content/Card.vue";
 import LoadingCircle from "@/components/content/LoadingCircle.vue";
 import {
   useSettingsSchema,
+  type ApiError,
   type SettingsSchemaConfig,
 } from "@/composables/useSettingsSchema";
 import type { DiscordGuild } from "@/types/Guild";
 import SettingsSection from "@/components/dashboard/SettingsSection.vue";
+import { useToast } from "primevue";
+import { watch } from "vue";
+
+const toast = useToast();
 
 const props = withDefaults(
   defineProps<{
@@ -37,8 +42,35 @@ const {
 });
 
 async function handleSave() {
-  await save();
+  let result = await save();
+
+  if(result) {
+    toast.add({
+      severity: "success",
+      summary: "Configuración guardada",
+      detail: "Los cambios se han guardado correctamente.",
+      life: 5000,
+    });
+  }
 }
+
+watch(error, (err) => {
+  if (!err) return;
+
+  console.log(err);
+
+  const status = (err as ApiError | null)?.response?.status;
+
+  toast.add({
+    severity: "error",
+    summary: `Error al guardar${status ? ` (${status})` : ""}`,
+    detail:
+      err instanceof Error
+        ? err.message
+        : "No se pudo cargar la configuración de esta sección.",
+    life: 5000,
+  });
+});
 </script>
 
 <template>
@@ -53,10 +85,6 @@ async function handleSave() {
         :footer="`Estás configurando ${props.guild.name}.`"
       />
     </section>
-
-    <p v-if="error" class="text-center text-red-400">
-      No se pudo cargar la configuración de esta sección.
-    </p>
 
     <SettingsSection
       v-for="group in groups"

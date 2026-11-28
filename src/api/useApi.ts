@@ -3,6 +3,24 @@ import { ref } from 'vue'
 
 const csrfToken = ref<string | null>(null)
 
+function backendErrorMessage(data: unknown): string | undefined {
+  if (data && typeof data === 'object') {
+    const body = data as { status?: number; message?: unknown; error?: unknown }
+    const message = body.message ?? body.error
+    return typeof message === 'string' && message ? message : undefined
+  }
+
+  if (typeof data === 'string') {
+    try {
+      return backendErrorMessage(JSON.parse(data))
+    } catch {
+      return undefined
+    }
+  }
+
+  return undefined
+}
+
 export const useApi = createFetch({
   baseUrl: import.meta.env.VITE_API_URL,
   options: {
@@ -17,7 +35,8 @@ export const useApi = createFetch({
     },
     async onFetchError(ctx) {
       console.error('Error en API:', ctx.error)
-      return ctx
+      const message = backendErrorMessage(ctx.data)
+      return message ? { ...ctx, error: message } : ctx
     },
   },
   fetchOptions: {

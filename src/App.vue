@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Navbar from "@/components/main/Navbar.vue";
 import Footer from "@/components/main/Footer.vue";
+import Toast from "primevue/toast";
 import { revealWork } from "@/utils/reveal";
 
 revealWork();
@@ -17,6 +18,7 @@ revealWork();
       </RouterView>
     </main>
     <Footer />
+    <Toast />
   </div>
 </template>
 
