@@ -4,6 +4,10 @@ import { type ChangelogType } from "@/types/Changelog";
 import { Divider } from "primevue";
 import { parseMarkdown } from "@/utils/markdown";
 import ChangelogBadge from "./ChangelogBadge.vue";
+import MaterialIcon from "@/components/buttons/MaterialIcon.vue";
+import { useClipboard } from "@vueuse/core";
+import { useRoute } from "vue-router";
+import { computed, ref } from "vue";
 
 defineProps<{
   changeInfo: ChangelogType;
@@ -18,13 +22,37 @@ function parseDesc(description: string): string {
 
   return parseMarkdown(desc);
 }
+
+const { copy } = useClipboard();
+const route = useRoute();
+
+const fullUrl = computed(() => window.location.origin + route.fullPath)
+
+const urlIconName = ref("link_2");
+
+function copyVersionUrl(version: string): void {
+  copy(fullUrl.value + `/${version}`).then(() => {
+    urlIconName.value = "check";
+
+    window.setTimeout(() => {
+      urlIconName.value = "link_2";
+    }, 2000);
+  });
+}
 </script>
 
 <template>
   <div class="flex flex-col items-center md:items-start w-full">
-    <h1 class="text-center text-4xl font-bold md:text-8xl md:text-left">
-      v{{ changeInfo.version }}
-    </h1>
+    <div class="flex flex-row">
+      <h1 class="text-center text-4xl font-bold md:text-8xl md:text-left">
+        v{{ changeInfo.version }}
+      </h1>
+      <MaterialIcon
+        :name="urlIconName"
+        class="cursor-pointer"
+        @click="copyVersionUrl(changeInfo.version)"
+      />
+    </div>
     <h3
       v-if="changeInfo.slogan"
       class="text-center text-lg md:text-2xl font-semibold md:text-left mb-5"
