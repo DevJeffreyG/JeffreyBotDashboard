@@ -15,3 +15,16 @@ export type ChangelogType = {
     changes: Change[];
     timestamp: Date;
 };
+
+export function translateChangeType(change: Change): string {
+    switch (change.type) {
+        case ChangeEnum.ADDED:
+            return "Agregado";
+        case ChangeEnum.UPDATED:
+            return "Actualizado";
+        case ChangeEnum.REMOVED:
+            return "Eliminado";
+        default:
+            return "Desconocido";
+    }
+}

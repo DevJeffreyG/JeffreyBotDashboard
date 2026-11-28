@@ -1,98 +1,49 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import Button from "@/components/buttons/Button.vue";
-import { useApi } from "@/api/useApi.ts";
 import Profile from "@/components/navbar/Profile.vue";
-import type { DiscordUser } from "@/types/User.ts";
 import type { MenuItem } from "@/types/MenuItem.ts";
 import { useRoute } from "vue-router";
-import {
-  decodeJwt,
-  discordUserFromJwt,
-  isExpired,
-  type AuthJwtPayload,
-} from "@/utils/jwt.ts";
+import { useDiscordUser } from "@/composables/useDiscordUser";
 
 const defaultMenuItems: MenuItem[] = [
   { name: "Dashboard", link: "/dashboard" },
   { name: "Cambios recientes", link: "/changelogs" },
 ];
 
-const discordUser = ref<DiscordUser | null>(null);
-const menuItems = ref<MenuItem[]>(defaultMenuItems);
+const { discordUser, loadDiscordUser } = useDiscordUser();
+const menuItems = ref<MenuItem[]>([...defaultMenuItems]);
 const route = useRoute();
-const resetAuthState = () => {
-  discordUser.value = null;
-  menuItems.value = defaultMenuItems;
-};
 
-const loadDiscordUser = async () => {
-  const { data, response } = await useApi("/api/discord/me", {
-    credentials: "include",
-  }).json();
+watch(discordUser, (user) => {
+  menuItems.value = [...defaultMenuItems];
+  if (!user) return;
 
-  const status = response.value?.status;
-  if (status === 401 || status === 403 || status === 204) {
-    resetAuthState();
-    return;
-  }
-
-  // /api/discord/me devuelve un JWT firmado como string JSON: res.json(jwt.sign(...))
-  const token = typeof data.value === "string" ? data.value : null;
-  if (!token) {
-    resetAuthState();
-    return;
-  }
-
-  let claims: AuthJwtPayload;
-  try {
-    claims = decodeJwt(token);
-  } catch (error) {
-    console.error("No se pudo decodificar el JWT de sesión:", error);
-    resetAuthState();
-    return;
-  }
-
-  if (isExpired(claims)) {
-    resetAuthState();
-    return;
-  }
-
-  const user = discordUserFromJwt(claims);
-  if (!user) {
-    resetAuthState();
-    return;
-  }
-
-  discordUser.value = user;
-
-  const store = {
-    id: user.id,
-    username: user.username,
-    global_name: user.global_name,
-    avatar: user.avatar,
-  };
-
-  localStorage.setItem("discordUser", JSON.stringify(store));
+  localStorage.setItem(
+    "discordUser",
+    JSON.stringify({
+      id: user.id,
+      username: user.username,
+      global_name: user.global_name,
+      avatar: user.avatar,
+    })
+  );
 
   if (user.dev) {
     if (!menuItems.value.some((item) => item.link === "/changelogs?showAdmin=1")) {
-      menuItems.value.push({ divider: true });
-      menuItems.value.push({ name: "Admin Panel", link: "/changelogs?showAdmin=1" });
+      /* menuItems.value.push({ divider: true });
+      menuItems.value.push({ name: "Admin Panel", link: "/changelogs?showAdmin=1" }); */
     }
   }
-};
+});
 
 onMounted(() => {
-  window.addEventListener("auth-changed", resetAuthState);
-  loadDiscordUser();
+  void loadDiscordUser();
 });
 
-onBeforeUnmount(() => {
-  window.removeEventListener("auth-changed", resetAuthState);
+watch(() => route.fullPath, () => {
+  void loadDiscordUser(true);
 });
-
-watch(() => route.fullPath, loadDiscordUser);
 </script>
 
 <template>

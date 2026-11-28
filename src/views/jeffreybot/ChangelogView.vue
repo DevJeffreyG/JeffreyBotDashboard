@@ -9,6 +9,8 @@ import Skeleton from "primevue/skeleton";
 import Button from "@/components/buttons/Button.vue";
 import { Divider } from "primevue";
 import { useRoute } from "vue-router";
+import DevChangelogPanel from "@/components/changelogs/DevChangelogPanel.vue";
+import { useDiscordUser } from "@/composables/useDiscordUser";
 
 const allChanges = ref<ChangelogType[]>([]);
 const shownChanges = ref<ChangelogType[]>([]);
@@ -16,9 +18,12 @@ const shownChanges = ref<ChangelogType[]>([]);
 const errorFetch = ref<boolean>(false);
 
 const route = useRoute();
+const { isDev, loadDiscordUser } = useDiscordUser();
 
 
 onMounted(() => {
+  void loadDiscordUser();
+
   // change api to /api/db/get-changelog/:version if version is provided in the route
   let specificVersion = route.params.version;
   useApi(specificVersion ? `/api/db/get-changelog/${specificVersion}` : "/api/db/get-changelogs")
@@ -59,6 +64,7 @@ const getRandomSize = () => {
 <template>
   <div class="flex w-full flex-col">
     <ParallaxBanner title="Últimos cambios" />
+    <DevChangelogPanel v-if="isDev" />
 
     <div
       class="flex flex-col w-screen min-h-100 items-center justify-center mt-10 mb-10 overflow-x-clip"
