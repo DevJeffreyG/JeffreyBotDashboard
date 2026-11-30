@@ -13,6 +13,7 @@ import { useApi } from "@/api/useApi";
 
 import ActiveModules from "@/views/dashboard/sections/ActiveModules.vue";
 import Quantities from "@/views/dashboard/sections/Quantities.vue";
+import Functions from "@/views/dashboard/sections/Functions.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -27,7 +28,7 @@ const sectionDefinitions = {
   home: { component: HomeDashboard, title: "Inicio" },
   active_modules: { component: ActiveModules, title: "Módulos activos" },
   quantities: { component: Quantities, title: "Cantidades" },
-  functions: { component: DashboardSectionPlaceholder, title: "Funciones" },
+  functions: { component: Functions, title: "Funciones" },
   roles: { component: DashboardSectionPlaceholder, title: "Roles" },
   levels: { component: DashboardSectionPlaceholder, title: "Roles de niveles" },
   channels: { component: DashboardSectionPlaceholder, title: "Canales" },

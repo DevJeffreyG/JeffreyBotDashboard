@@ -52,3 +52,24 @@ export const quantitiesSettings: SettingsSchemaConfig = {
     method: "PATCH",
   }
 };
+
+export const functionsSettings: SettingsSchemaConfig = {
+  schemaPath: "functions",
+  pathPrefix: "functions",
+  description:
+    "Configura las funciones de Jeffrey Bot. Estas configuraciones afectan el comportamiento y la funcionalidad del bot en tu servidor.",
+
+  groups: [
+    { sectionName: "Generales", filter: ["save_roles_onleft", "levels_deleteOldRole"] },
+    { sectionName: "Recordatorios de STAFF", filter: "staff_reminders" },
+    { sectionName: "Ajuste automático", filter: "adjust" },
+  ],
+
+  read: {
+    endpoint: (guildId) => `/api/db/guilds/${guildId}/bulkFunctions`
+  },
+  write: {
+    endpoint: (guildId) => `/api/db/guilds/${guildId}/bulkFunctions`,
+    method: "PATCH",
+  }
+};
